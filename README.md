@@ -1,0 +1,65 @@
+# CNN Compression and Quantization on CIFAR-10
+
+> **Status:** implementation and synthetic end-to-end smoke test completed; full CIFAR-10 study and student interpretation pending. This is an AI-assisted learning project, not a claim of independently completed research.
+
+## Research questions
+
+Can an image classifier retain accuracy while reducing its storage and inference cost? Does quantization-aware training (QAT) recover accuracy lost by post-training quantization (PTQ), beyond the effect of additional training alone?
+
+## Experimental design
+
+| Model | Intervention |
+|---|---|
+| FP32 | Baseline CNN trained with cross entropy and Adam |
+| FP32 fine-tuned | Same baseline, extra epochs at lower learning rate (QAT control) |
+| Pruned FP32 | Magnitude-based unstructured pruning of conv/linear weights |
+| INT8 PTQ | Fuse Conv/ReLU, calibrate on training inputs and convert to quantized CPU operators |
+| INT8 QAT | Simulate quantization during extra training, then convert to quantized CPU operators |
+
+- CIFAR-10: fixed random 45,000 train / 5,000 validation split; official 10,000 test images only evaluated after training and model selection.
+- Calibration uses only training images; checkpoint selection uses validation accuracy. QAT validation freezes activation/weight observers.
+- All five methods are evaluated on the same CPU with the same input batch and thread count for inference latency. Training can use GPU for baseline; QAT and its float control use CPU.
+- Accuracy, cross-entropy, serialized state_dict bytes and median CPU per-batch latency after warm-up are recorded. File bytes include serialization overhead, not peak memory or FLOPs.
+- Unstructured pruning creates zeros in dense tensors; it does **not** automatically reduce model storage or latency.
+
+## Run
+
+[Open in Colab](https://colab.research.google.com/github/sjdud49/cnn-compression-quantization/blob/main/experiment.ipynb)
+
+Use Python 3.10–3.12 and matching PyTorch/torchvision versions. For an x86 CPU wheel, use the PyTorch CPU installation command in the notebook or install the pinned requirements.
+
+```bash
+pip install -r requirements.txt
+python -m unittest -v test_smoke
+python experiment.py --synthetic --epochs 1 --finetune-epochs 1 --batch-size 8 --calibration-batches 2 --repeats 3 --out results_smoke
+python experiment.py --epochs 10 --finetune-epochs 2 --out results_seed42
+```
+
+Use `--quick --epochs 1 --finetune-epochs 1` for a small *real-data* code check, not a publishable result. For repeatability, run independent output directories using `--seed 43` and `--seed 44`. On ARM where fbgemm is unavailable, try `--backend qnnpack`. Compare latency only within the same hardware/backend and batch size.
+
+## Outputs
+
+- `metrics.csv`: test accuracy, loss, state bytes and median inference ms
+- `history.csv`: validation accuracy/loss by epoch
+- `config.json`: seed, sizes, environment, quantization backend and hyperparameters
+- `comparison.png`: bar charts for accuracy, state size and latency
+- `*.pt`: model state dictionaries; quantized states need the matching converted architecture to reload
+
+## Results and limitations
+
+Synthetic end-to-end run was executed using PyTorch 2.5.1+cpu on 2026-12-28. All five model conditions completed, including actual INT8 conversion, benchmark and CSV/PNG generation. Synthetic random labels have no research meaning; no accuracy claims are made from them. **Full CIFAR-10 results have not yet been measured.** After the real run, report compression ratio (FP32 bytes / compressed bytes), accuracy difference in percentage points, latency ratio, and variation across seeds.
+
+The study uses one simple CNN architecture; PTQ and QAT outcomes depend on calibration, backend, hyperparameters and hardware. QAT checkpoint selection uses fake-quantized validation logits, not converted-model validation. No general superiority claims are made. Pruning is not retrained in this comparison. FP16 and distillation are follow-up ideas, not implemented here.
+
+## Study notes
+
+- CNN weights/activations: float to integer with scale and zero point; approximate reconstruction is scale × (q − zero_point).
+- PTQ: train first, estimate quantization ranges, convert. QAT: simulate discretization during learning and convert afterward.
+- Before reporting: explain Conv/ReLU fusion, calibration, fake quantization, why an FP32 fine-tuning control is needed, why CPU timings are compared on equal settings, and why sparsity is not actual acceleration.
+- Complexity: a convolution costs roughly O(H W C_in C_out K²) per image; quantization does not change this operation count, but changes representation and execution kernels.
+
+Dataset: [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html). Source dataset and trained weights are not committed.
+
+**Contribution:** initial code and documentation generated with AI assistance; student training, result interpretation and independent code review remain to be completed.
+
+Korean walkthrough: [STUDY.md](STUDY.md). Three unit tests passed in the local PyTorch 2.5.1 CPU environment on 2026-12-28.
