@@ -1,0 +1,21 @@
+{
+  "data": "data",
+  "out": "results_seed42",
+  "epochs": 10,
+  "finetune_epochs": 2,
+  "batch_size": 128,
+  "calibration_batches": 32,
+  "prune_ratio": 0.5,
+  "seed": 42,
+  "threads": 2,
+  "repeats": 30,
+  "backend": "fbgemm",
+  "quick": false,
+  "synthetic": false,
+  "torch": "2.14.1+cu130",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "train_device": "cuda",
+  "train_examples": 45000,
+  "validation_examples": 5000,
+  "test_examples": 10000
+}
