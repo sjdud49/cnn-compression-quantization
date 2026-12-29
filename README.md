@@ -1,6 +1,6 @@
 # CNN Compression and Quantization on CIFAR-10
 
-> **Status:** implementation and synthetic end-to-end smoke test completed; full CIFAR-10 study and student interpretation pending. This is an AI-assisted learning project, not a claim of independently completed research.
+> **Status:** implementation, synthetic smoke test and real-data pilot completed; full CIFAR-10 study and student interpretation pending. This is an AI-assisted learning project, not a claim of independently completed research.
 
 ## Research questions
 
@@ -46,6 +46,20 @@ Use `--quick --epochs 1 --finetune-epochs 1` for a small *real-data* code check,
 - `*.pt`: model state dictionaries; quantized states need the matching converted architecture to reload
 
 ## Results and limitations
+
+### Real-data pilot (2026-12-30)
+
+AI-assisted Colab run on a small CIFAR-10 subset (1,024 train / 256 validation / 256 test, 1 baseline and 1 fine-tuning epoch, seed 42, CPU). These are preliminary measurements, not full dataset results.
+
+| Model | Test accuracy | Serialized state bytes | Median CPU latency per 128-image batch |
+|---|---:|---:|---:|
+| FP32 | 23.83% | 458,125 | 107.03 ms |
+| FP32 fine-tuned | 26.56% | 458,125 | 161.06 ms |
+| Pruned FP32 | 22.66% | 458,189 | 108.71 ms |
+| INT8 PTQ | 22.66% | 126,293 | 47.38 ms |
+| INT8 QAT | 25.78% | 126,293 | 48.23 ms |
+
+PTQ reduced serialized state size by 72.43% and median CPU batch latency by about 55.7% versus FP32 in this run. QAT accuracy remained below the extra-training FP32 control. See [pilot results, settings and reproducibility notes](RESULTS_PILOT.md). Full-dataset runs and independent student analysis are still pending.
 
 Synthetic end-to-end run was executed using PyTorch 2.5.1+cpu on 2026-12-28. All five model conditions completed, including actual INT8 conversion, benchmark and CSV/PNG generation. Synthetic random labels have no research meaning; no accuracy claims are made from them. **Full CIFAR-10 results have not yet been measured.** After the real run, report compression ratio (FP32 bytes / compressed bytes), accuracy difference in percentage points, latency ratio, and variation across seeds.
 
