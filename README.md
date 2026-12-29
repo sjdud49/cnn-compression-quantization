@@ -1,6 +1,6 @@
 # CNN Compression and Quantization on CIFAR-10
 
-> **Status:** implementation, synthetic smoke test and real-data pilot completed; full CIFAR-10 study and student interpretation pending. This is an AI-assisted learning project, not a claim of independently completed research.
+> **Status:** full CIFAR-10 run completed (seed 42); independent student interpretation and additional-seed replication pending. This is an AI-assisted learning project, not a claim of independently completed research.
 
 ## Research questions
 
@@ -47,6 +47,18 @@ Use `--quick --epochs 1 --finetune-epochs 1` for a small *real-data* code check,
 
 ## Results and limitations
 
+### Full CIFAR-10 experiment (2026-12-30)
+
+| Model | Test accuracy | Serialized state bytes | Median CPU latency per 128-image batch |
+|---|---:|---:|---:|
+| FP32 | 73.67% | 458,125 | 66.31 ms |
+| FP32 fine-tuned | 75.13% | 458,125 | 125.87 ms |
+| Pruned FP32 | 63.88% | 458,189 | 63.71 ms |
+| INT8 PTQ | 73.78% | 126,293 | 38.97 ms |
+| INT8 QAT | 74.79% | 126,293 | 79.29 ms |
+
+PTQ reduced serialized storage by 72.43% and median CPU batch latency by 41.22% (1.70× speedup), with a +0.11 percentage-point difference in test accuracy. QAT outperformed PTQ by 1.01 points but remained 0.34 points below the matched FP32 fine-tuning control. Dense pruning did not reduce storage. These are single-seed measurements, not general superiority claims. See [full results, raw outputs and limitations](RESULTS_FULL.md).
+
 ### Real-data pilot (2026-12-30)
 
 AI-assisted Colab run on a small CIFAR-10 subset (1,024 train / 256 validation / 256 test, 1 baseline and 1 fine-tuning epoch, seed 42, CPU). These are preliminary measurements, not full dataset results.
@@ -59,9 +71,9 @@ AI-assisted Colab run on a small CIFAR-10 subset (1,024 train / 256 validation /
 | INT8 PTQ | 22.66% | 126,293 | 47.38 ms |
 | INT8 QAT | 25.78% | 126,293 | 48.23 ms |
 
-PTQ reduced serialized state size by 72.43% and median CPU batch latency by about 55.7% versus FP32 in this run. QAT accuracy remained below the extra-training FP32 control. See [pilot results, settings and reproducibility notes](RESULTS_PILOT.md). Full-dataset runs and independent student analysis are still pending.
+PTQ reduced serialized state size by 72.43% and median CPU batch latency by about 55.7% versus FP32 in this run. QAT accuracy remained below the extra-training FP32 control. See [pilot results, settings and reproducibility notes](RESULTS_PILOT.md). The later full-data run is documented above; independent student analysis remains pending.
 
-Synthetic end-to-end run was executed using PyTorch 2.5.1+cpu on 2026-12-28. All five model conditions completed, including actual INT8 conversion, benchmark and CSV/PNG generation. Synthetic random labels have no research meaning; no accuracy claims are made from them. **Full CIFAR-10 results have not yet been measured.** After the real run, report compression ratio (FP32 bytes / compressed bytes), accuracy difference in percentage points, latency ratio, and variation across seeds.
+Synthetic end-to-end run was executed using PyTorch 2.5.1+cpu on 2026-12-28. All five model conditions completed, including actual INT8 conversion, benchmark and CSV/PNG generation. Synthetic random labels have no research meaning; no accuracy claims are made from them. The full CIFAR-10 run is documented above. Variation across seeds remains unmeasured.
 
 The study uses one simple CNN architecture; PTQ and QAT outcomes depend on calibration, backend, hyperparameters and hardware. QAT checkpoint selection uses fake-quantized validation logits, not converted-model validation. No general superiority claims are made. Pruning is not retrained in this comparison. FP16 and distillation are follow-up ideas, not implemented here.
 
@@ -74,6 +86,6 @@ The study uses one simple CNN architecture; PTQ and QAT outcomes depend on calib
 
 Dataset: [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html). Source dataset and trained weights are not committed.
 
-**Contribution:** initial code and documentation generated with AI assistance; student training, result interpretation and independent code review remain to be completed.
+**Contribution:** initial code and documentation generated with AI assistance; the full training run and documented analysis were AI-assisted; independent student interpretation and code review remain to be completed.
 
 Korean walkthrough: [STUDY.md](STUDY.md). Three unit tests passed in the local PyTorch 2.5.1 CPU environment on 2026-12-28.
