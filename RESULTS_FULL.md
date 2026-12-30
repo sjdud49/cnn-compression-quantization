@@ -18,3 +18,8 @@ AI-assisted Colab execution on December 30, 2026 (KST). Exact CSV and JSON text 
 Raw recovered outputs: [metrics](results_seed42/metrics.csv), [history](results_seed42/history.csv), [configuration](results_seed42/config.json).
 
 AI-assisted code, execution and analysis; student independent review remains pending.
+
+
+## Reproduction note (2026-12-30)
+
+The raw archived CSV/JSON results above are unchanged. The revised Colab notebook pins the audited source snapshot `cb88517f20972644be927813d44cdd534677cd1b` (the exact original execution commit was not recovered), uses the recorded hyperparameters including `--threads 2`, captures active environment information, and writes to a separate output folder. The original torchvision version was not recovered; PyTorch 2.5.1/torchvision 0.20.1 pinned in requirements are for local smoke testing, not the reported full GPU run. The recorded median latency is the upper-middle sorted observation after warm-up for 30 repeats. No new full-data result is claimed.

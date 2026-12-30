@@ -26,16 +26,23 @@ Can an image classifier retain accuracy while reducing its storage and inference
 
 [Open in Colab](https://colab.research.google.com/github/sjdud49/cnn-compression-quantization/blob/main/experiment.ipynb)
 
-Use Python 3.10–3.12 and matching PyTorch/torchvision versions. For an x86 CPU wheel, use the PyTorch CPU installation command in the notebook or install the pinned requirements.
+Use a compatible Python/PyTorch/torchvision environment. The pinned `requirements.txt` (torch 2.5.1 / torchvision 0.20.1) is the local smoke-test environment, not the original GPU full-data environment. For Colab, use the existing compatible GPU-enabled pair; the notebook no longer forces CPU-only PyTorch.
 
 ```bash
 pip install -r requirements.txt
 python -m unittest -v test_smoke
 python experiment.py --synthetic --epochs 1 --finetune-epochs 1 --batch-size 8 --calibration-batches 2 --repeats 3 --out results_smoke
-python experiment.py --epochs 10 --finetune-epochs 2 --out results_seed42
+python experiment.py --epochs 10 --finetune-epochs 2 --batch-size 128 --calibration-batches 32 --prune-ratio 0.5 --seed 42 --threads 2 --repeats 30 --backend fbgemm --out results_repro_seed42
 ```
 
 Use `--quick --epochs 1 --finetune-epochs 1` for a small *real-data* code check, not a publishable result. For repeatability, run independent output directories using `--seed 43` and `--seed 44`. On ARM where fbgemm is unavailable, try `--backend qnnpack`. Compare latency only within the same hardware/backend and batch size.
+
+
+### Re-run provenance
+
+The archived full-data result reports `torch 2.14.1+cu130` and a Tesla T4 training runtime; the exact torchvision version and original executable commit were not recovered. The updated notebook pins the audited source snapshot [`cb88517`](https://github.com/sjdud49/cnn-compression-quantization/commit/cb88517f20972644be927813d44cdd534677cd1b), records the active torch/torchvision/device and exact command in `run_environment.json`, and explicitly matches the archived experiment settings, including two CPU benchmark threads and 30 repeats. It writes into `results_repro_seed42` so the archived `results_seed42` evidence stays unchanged. A re-run on another environment is a replication attempt rather than a guarantee of identical results. The revised notebook has not been run on the full datasets again as part of this documentation correction.
+
+The archived `median_batch_ms` used the upper-middle sorted latency (index `repeats // 2`) after five warm-up calls. With 30 repeats, it is an upper median, rather than the average of the middle two values. The archived timing values are preserved; repeat benchmarking on the same hardware and thread count for robust comparisons.
 
 ## Outputs
 
